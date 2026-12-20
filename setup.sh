@@ -5,17 +5,18 @@
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/dalmirog/linux-server-setup/main/setup.sh \
-#     | bash -s -- --github-user <you> [--hostname homeserver] [--timezone Area/City] [--yes]
+#     | bash -s -- --github-user <you> [--hostname homeserver] [--timezone Area/City] [--tailscale] [--yes]
 set -euo pipefail
 
 GITHUB_USER=""
 NEW_HOSTNAME="homeserver"
 TIMEZONE="America/Argentina/Buenos_Aires"
 ASSUME_YES=0
+WITH_TAILSCALE=0
 
 usage() {
   sed -n '2,9p' "$0" 2>/dev/null || true
-  echo "Options: --github-user USER (required) --hostname NAME --timezone TZ --yes"
+  echo "Options: --github-user USER (required) --hostname NAME --timezone TZ --tailscale --yes"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -24,6 +25,7 @@ while [[ $# -gt 0 ]]; do
     --hostname)    NEW_HOSTNAME="${2:?}"; shift 2 ;;
     --timezone)    TIMEZONE="${2:?}"; shift 2 ;;
     --yes|-y)      ASSUME_YES=1; shift ;;
+    --tailscale)   WITH_TAILSCALE=1; shift ;;
     -h|--help)     usage; exit 0 ;;
     *) echo "Unknown option: $1"; usage; exit 1 ;;
   esac
@@ -180,6 +182,17 @@ if ! command -v op >/dev/null 2>&1; then
 fi
 echo "  op: $(op --version)"
 
+# Tailscale (optional): private network to reach this server from outside home.
+# Installs and starts the daemon only: 'sudo tailscale up' (browser login) is up to you.
+if (( WITH_TAILSCALE )); then
+  if ! command -v tailscale >/dev/null 2>&1; then
+    curl -fsSL https://tailscale.com/install.sh | $SUDO sh
+  fi
+  $SUDO systemctl enable --now tailscaled >/dev/null 2>&1 || true
+  $SUDO ufw allow in on tailscale0 comment 'Tailscale' >/dev/null
+  echo "  tailscale: $(tailscale version | head -1) (firewall open on tailscale0)"
+fi
+
 [[ -f /var/run/reboot-required ]] && NEEDS_REBOOT=1
 
 cat <<EOF
@@ -188,6 +201,7 @@ Done. Next:
   1. Log out and back in (or reboot) so '$TARGET_USER' can use docker without sudo.
   2. gh auth login        # to clone private repos
   3. op account add       # sign in to 1Password (optional)
+$( (( WITH_TAILSCALE )) && echo "  -  sudo tailscale up --ssh   # Tailscale login (opens a URL)" )
 $( (( NEEDS_REBOOT )) && echo "  4. sudo reboot          # kernel or boot settings changed" )
 EOF
 }

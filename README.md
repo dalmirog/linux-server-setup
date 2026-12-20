@@ -8,7 +8,8 @@ curl -fsSL https://raw.githubusercontent.com/dalmirog/linux-server-setup/main/se
 ```
 
 Options: `--hostname NAME` (default `homeserver`), `--timezone Area/City`
-(default `America/Argentina/Buenos_Aires`), `--yes` (no prompts).
+(default `America/Argentina/Buenos_Aires`), `--tailscale` (install Tailscale),
+`--yes` (no prompts).
 
 Safe to run more than once. It contains nothing private: the GitHub username is
 only used to download your **public** SSH keys from `github.com/<user>.keys`.
@@ -28,6 +29,9 @@ only used to download your **public** SSH keys from `github.com/<user>.keys`.
    `homeserver.local` even if its IP changes; installs the GitHub CLI (`gh`)
    and the 1Password CLI (`op`) from their official repos. You sign in to both
    yourself; the script never handles tokens or passwords.
+6. **Tailscale** (only with `--tailscale`): installs Tailscale and opens the
+   firewall on its interface, so you can reach the server from outside home.
+   You log in with `sudo tailscale up --ssh`.
 
 ## After running
 
@@ -35,5 +39,6 @@ only used to download your **public** SSH keys from `github.com/<user>.keys`.
 exit                      # log back in so docker works without sudo
 gh auth login
 op account add             # optional: 1Password CLI sign-in
+sudo tailscale up --ssh    # only with --tailscale
 sudo reboot               # only if the script asks for it
 ```
