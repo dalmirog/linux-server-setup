@@ -137,7 +137,7 @@ else
 fi
 
 # 5. Network name and GitHub CLI ---------------------------------------------------
-step "5/5 Hostname, mDNS and GitHub CLI"
+step "5/5 Hostname, mDNS, GitHub CLI and 1Password CLI"
 if [[ "$(hostname)" != "$NEW_HOSTNAME" ]]; then
   $SUDO hostnamectl set-hostname "$NEW_HOSTNAME"
   if grep -q '^127\.0\.1\.1' /etc/hosts; then
@@ -162,6 +162,24 @@ if ! command -v gh >/dev/null 2>&1; then
 fi
 echo "  gh: $(gh --version | head -1)"
 
+# 1Password CLI, from 1Password's official apt repo (signature-checked).
+# Installs the tool only: signing in (op account add / op signin) is up to you.
+if ! command -v op >/dev/null 2>&1; then
+  ARCH="$(dpkg --print-architecture)"
+  curl -fsSL https://downloads.1password.com/linux/keys/1password.asc \
+    | $SUDO gpg --dearmor --yes --output /usr/share/keyrings/1password-archive-keyring.gpg
+  echo "deb [arch=$ARCH signed-by=/usr/share/keyrings/1password-archive-keyring.gpg] https://downloads.1password.com/linux/debian/$ARCH stable main" \
+    | $SUDO tee /etc/apt/sources.list.d/1password.list >/dev/null
+  $SUDO install -d /etc/debsig/policies/AC2D62742012EA22 /usr/share/debsig/keyrings/AC2D62742012EA22
+  curl -fsSL https://downloads.1password.com/linux/debian/debsig/1password.pol \
+    | $SUDO tee /etc/debsig/policies/AC2D62742012EA22/1password.pol >/dev/null
+  curl -fsSL https://downloads.1password.com/linux/keys/1password.asc \
+    | $SUDO gpg --dearmor --yes --output /usr/share/debsig/keyrings/AC2D62742012EA22/debsig.gpg
+  apt_get update -q
+  apt_get install -y -q 1password-cli
+fi
+echo "  op: $(op --version)"
+
 [[ -f /var/run/reboot-required ]] && NEEDS_REBOOT=1
 
 cat <<EOF
@@ -169,7 +187,8 @@ cat <<EOF
 Done. Next:
   1. Log out and back in (or reboot) so '$TARGET_USER' can use docker without sudo.
   2. gh auth login        # to clone private repos
-$( (( NEEDS_REBOOT )) && echo "  3. sudo reboot          # kernel or boot settings changed" )
+  3. op account add       # sign in to 1Password (optional)
+$( (( NEEDS_REBOOT )) && echo "  4. sudo reboot          # kernel or boot settings changed" )
 EOF
 }
 

@@ -25,13 +25,15 @@ only used to download your **public** SSH keys from `github.com/<user>.keys`.
 4. **Laptop** (only if a battery is found): ignores lid close, disables suspend,
    turns the console screen off after 60 s.
 5. **Network name:** sets the hostname and enables Avahi, so the server is
-   `homeserver.local` even if its IP changes; installs the GitHub CLI (`gh`).
-   You run `gh auth login` yourself; the script never handles tokens.
+   `homeserver.local` even if its IP changes; installs the GitHub CLI (`gh`)
+   and the 1Password CLI (`op`) from their official repos. You sign in to both
+   yourself; the script never handles tokens or passwords.
 
 ## After running
 
 ```bash
 exit                      # log back in so docker works without sudo
 gh auth login
+op account add             # optional: 1Password CLI sign-in
 sudo reboot               # only if the script asks for it
 ```
