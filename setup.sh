@@ -86,7 +86,8 @@ else
   elif confirm "  Disable SSH password login? Only say yes after 'ssh $TARGET_USER@<this-server>' works with your key from another machine."; then
     printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' \
       | $SUDO tee /etc/ssh/sshd_config.d/10-no-password.conf >/dev/null
-    $SUDO systemctl reload ssh
+    # Ubuntu 24.04 starts sshd on demand (ssh.socket): ssh.service may be inactive.
+    $SUDO systemctl try-reload-or-restart ssh
     echo "  password login: disabled"
   else
     echo "  password login: kept (re-run this script to disable it later)"
